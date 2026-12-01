@@ -5,6 +5,7 @@ import cv2
 import config_robot
 from comunicacion_robot import Accion, ComunicacionRobot, SalidaConsola
 from control_cnn import ControlCNN
+from filtro_color import color_visible
 from hilos import CamaraEnVivo, HiloCNN
 from interfaz_control import InterfazControl
 from predictor_senales import PredictorSenales
@@ -134,7 +135,7 @@ class AplicacionDetector:
                     break
 
                 # El seguidor de línea necesita el robot abajo (frame girado);
-                # la CNN funciona mejor con el frame tal como sale de la cámara.
+                # la CNN usa ese mismo frame salvo que CNN_SIN_ROTAR sea True.
                 frame_cnn = frame
                 if self.rotacion is not None:
                     frame = cv2.rotate(frame, self.rotacion)
@@ -196,7 +197,8 @@ class AplicacionDetector:
         clase = max(probs, key=probs.get)
         self.texto_cnn = f"CNN: {clase} {probs[clase] * 100:.0f}%"
         self.lineas_probs = [f"{c} {p * 100:.0f}%" for c, p in probs.items()]
-        nueva = self.control_cnn.actualizar(probs)
+        color = color_visible(frame) if config_robot.FILTRO_COLOR else None
+        nueva = self.control_cnn.actualizar(probs, color)
         if nueva:
             self._avisar_senal(nueva)
 

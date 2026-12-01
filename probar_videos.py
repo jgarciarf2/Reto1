@@ -15,6 +15,7 @@ import cv2
 
 import config_robot
 from control_cnn import ControlCNN
+from filtro_color import color_visible
 from main import AplicacionDetector
 from predictor_senales import PredictorSenales
 
@@ -64,7 +65,8 @@ def probar(predictor, ruta, rotar=None, intervalo_s=config_robot.INTERVALO_CNN_S
             sobre_umbral[clase] += seguro
             linea_tiempo.append((t, clase, prob, seguro))
             ultimo = (clase, prob, seguro)
-            senal = control.actualizar(probs)
+            color = color_visible(frame) if config_robot.FILTRO_COLOR else None
+            senal = control.actualizar(probs, color)
             if senal:
                 estado = "DETENIDO" if control.detenido else "EN MARCHA"
                 eventos.append(f"{t:5.1f}s  {senal:<13} -> {estado}, velocidad {control.velocidad}")
@@ -86,9 +88,9 @@ def main():
     parser.add_argument("video", nargs="?", default=VIDEO_PRUEBA)
     parser.add_argument("--carpeta", default=None, help="carpeta de resultados con el modelo")
     parser.add_argument("--modelo", default=None)
-    # Igual que main.py: la CNN recibe el frame sin girar si CNN_SIN_ROTAR
+    # El video de prueba queda derecho (robot abajo) con -90; DroidCam en vivo, con 90
     parser.add_argument("--rotar", type=int,
-                        default=0 if config_robot.CNN_SIN_ROTAR else config_robot.ROTACION_CAMARA,
+                        default=0 if config_robot.CNN_SIN_ROTAR else -90,
                         help="grados de giro del frame: 0, 90, -90 o 180")
     parser.add_argument("--guardar", metavar="SALIDA.mp4",
                         help="guarda el video con la predicción y el estado dibujados")

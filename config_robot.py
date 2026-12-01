@@ -24,7 +24,7 @@ LETRAS = {
 # Dirección MAC de Bluetooth del mBot (dejar en None o vacío "" para modo pruebas/consola)
 # Cambia esta MAC por la de tu robot asignado en clase:
 #MAC_BLUETOOTH = "00:1B:10:31:0A:AB"
-MAC_BLUETOOTH = "00:1B:10:21:2C:1B"
+MAC_BLUETOOTH = "00:1B:10:21:2C:34"
 PUERTO_BLUETOOTH = 1
 
 # Si se usa puerto serial USB en lugar de socket Bluetooth directo:
@@ -71,10 +71,14 @@ INTERVALO_CNN_S = 0.2
 # También se puede probar sin editar: python main.py <camara> --rotar=-90
 ROTACION_CAMARA = 90
 
-# La rotación de arriba es para el seguidor de línea. La CNN reconoce mejor
-# con el frame tal como sale de la cámara (en el video de prueba: girado
-# -90 se pierden ZONA y SIGA). Pon False para pasarle el frame girado.
-CNN_SIN_ROTAR = True
+# False = la CNN recibe el frame derecho (robot abajo), igual que las fotos
+# de la pista: ahí reconoce PARE con más confianza. True = sin girar.
+CNN_SIN_ROTAR = False
+# Creerle a la CNN solo si en la pista se ve el color de esa señal (ver
+# filtro_color.py): evita que "vea" señales con la pista vacía.
+FILTRO_COLOR = not CNN_SIN_ROTAR  # necesita el frame derecho
+COLOR_ZONA_PISTA = 0.58   # parte de arriba del frame que se mira (abajo está el robot)
+COLOR_AREA_MIN = 0.006    # área mínima de la mancha, como fracción de esa zona
 # Rellenar el frame hasta 3:4 / 4:3 antes de la CNN (como las fotos de
 # entrenamiento). En el video de prueba reconoce mejor sin relleno.
 CNN_RELLENO_3_4 = False
@@ -82,15 +86,12 @@ CNN_RELLENO_3_4 = False
 # Probabilidad mínima (0 a 1, promediada) para que la CNN cuente una señal.
 # Más baja = reconoce más fácil pero se equivoca más. Mira el % en pantalla
 # para ajustarla (o prueba con --confianza=0.7, que vale para todas).
-# PARE y SIGA piden más: un PARE falso deja al robot quieto y un SIGA falso
-# lo saca de un PARE (con la pista vacía la CNN tiende a decir SIGA con
-# 40-85 %). ZONA y 60 solo cambian la velocidad, por eso van más bajos.
-# Ajustados para el MobileNet de reto2_exp3 con el video de prueba: SIGA
-# entre 0.84 y 0.88 nunca saca al robot de un PARE por error; con 0.90 ya
-# no reconoce el SIGA real del final.
+# En las fotos de la pista PARE sale con 60-95 % y SIGA con 40-90 %: con
+# umbrales de 0.9 el robot los pasaba de largo. Se pueden bajar porque
+# FILTRO_COLOR descarta las señales inventadas con la pista vacía.
 CONFIANZA_MINIMA = {
-    "PARE": 0.90,
-    "SIGA": 0.88,
+    "PARE": 0.55,
+    "SIGA": 0.40,
     "ZONA_ESCOLAR": 0.50,
     "VELOCIDAD_60": 0.60,
     "SIN_SENAL": 0.60,

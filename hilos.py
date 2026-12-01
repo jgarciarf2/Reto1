@@ -1,7 +1,8 @@
 import threading
 import time
 
-import cv2
+import config_robot
+from filtro_color import color_visible
 
 
 # ============================================================
@@ -106,7 +107,8 @@ class HiloCNN:
                 clase = max(probs, key=probs.get)
                 self.texto = f"CNN: {clase} {probs[clase] * 100:.0f}%"
                 self.lineas_probs = [f"{c} {p * 100:.0f}%" for c, p in probs.items()]
-                nueva = self.control.actualizar(probs)
+                color = color_visible(frame) if config_robot.FILTRO_COLOR else None
+                nueva = self.control.actualizar(probs, color)
                 if nueva and self.al_confirmar:
                     self.al_confirmar(nueva)
             # Mismo ritmo de consulta con el que se ajustaron los umbrales

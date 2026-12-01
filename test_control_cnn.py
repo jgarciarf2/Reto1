@@ -22,6 +22,9 @@ class SalidaMemoria:
 
 CLASES = ["PARE", "SIGA", "VELOCIDAD_60", "ZONA_ESCOLAR"]
 
+# Fijos: las pruebas miran la lógica, no la calibración de config_robot
+UMBRALES = {"PARE": 0.90, "SIGA": 0.90, "VELOCIDAD_60": 0.75, "ZONA_ESCOLAR": 0.60}
+
 
 def probs(clase, prob):
     """Probabilidades de un frame: `prob` para `clase` y el resto repartido."""
@@ -39,7 +42,7 @@ def ver(control, clase, veces=None, prob=0.99):
 class TestControlCNN(unittest.TestCase):
 
     def setUp(self):
-        self.c = ControlCNN(confirmaciones=3, ventana=2)
+        self.c = ControlCNN(confirmaciones=3, ventana=2, confianza_minima=UMBRALES)
 
     def test_arranca_en_marcha_a_velocidad_normal(self):
         self.assertFalse(self.c.detenido)
@@ -107,6 +110,14 @@ class TestControlCNN(unittest.TestCase):
         # Lo típico con la pista vacía: SIGA entre 40 y 80 %
         for p in (0.6, 0.8, 0.75, 0.7, 0.8, 0.65):
             self.c.actualizar(probs("SIGA", p))
+        self.assertTrue(self.c.detenido)
+
+    def test_sin_el_color_de_la_senal_no_cuenta(self):
+        for _ in range(5):
+            self.c.actualizar(probs("PARE", 0.99), {"PARE": False})
+        self.assertFalse(self.c.detenido)
+        for _ in range(5):
+            self.c.actualizar(probs("PARE", 0.99), {"PARE": True})
         self.assertTrue(self.c.detenido)
 
 

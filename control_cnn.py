@@ -52,10 +52,11 @@ class ControlCNN:
     def intervalo_adelante(self):
         return config_robot.VELOCIDADES[self.velocidad]["intervalo_s"]
 
-    def actualizar(self, probs):
+    def actualizar(self, probs, color=None):
         """
         Recibe las probabilidades de un frame ({clase: prob}) y devuelve la
-        señal que se confirmó en este frame (o None).
+        señal que se confirmó en este frame (o None). `color` ({señal: bool},
+        ver filtro_color) descarta las señales cuyo color no se ve.
         """
         clases = list(probs)
         self._historial.append([probs[c] for c in clases])
@@ -63,7 +64,8 @@ class ControlCNN:
         i = int(np.argmax(promedio))
         clase, prob = clases[i], float(promedio[i])
 
-        if prob < self.confianza_minima.get(clase, 1.0):
+        sin_color = color is not None and not color.get(clase, True)
+        if sin_color or prob < self.confianza_minima.get(clase, 1.0):
             self._candidata, self._repeticiones = None, 0
             return None
 
